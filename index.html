@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>個人金融與資產管理</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="js/finance.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="個人金融與資產管理首頁">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span><strong>FINANCE</strong><small>個人財務管理</small></span>
+      </a>
+      <nav class="main-nav" aria-label="主要導覽">
+        <button class="nav-link active" type="button" data-view="overview"><span aria-hidden="true">▦</span> 資產總覽</button>
+        <button class="nav-link" type="button" data-view="transactions"><span aria-hidden="true">↕</span> 收支記錄</button>
+        <button class="nav-link" type="button" data-view="portfolio"><span aria-hidden="true">◈</span> 投資與外幣</button>
+        <button class="nav-link" type="button" data-view="assets"><span aria-hidden="true">▣</span> 現金與負債</button>
+        <button class="nav-link" type="button" data-view="installment"><span aria-hidden="true">▤</span> 分期試算</button>
+      </nav>
+      <div class="sidebar-note">
+        <span class="status-dot"></span>
+        <div><strong>本機測試模式</strong><small>資料儲存在此瀏覽器</small></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">PERSONAL FINANCE</p>
+          <h1 id="page-title">資產總覽</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="account-controls">
+            <div id="account-checking" class="account-state">正在確認登入狀態…</div>
+            <div id="account-local" class="account-state" hidden>
+              <span class="local-badge">本機測試資料</span>
+              <button class="text-button" type="button" data-action="backup-local">下載本機備份</button>
+              <button class="button button-primary" type="button" data-action="google-sign-in">Google 登入</button>
+            </div>
+            <div id="account-cloud" class="account-state" hidden>
+              <span id="signed-in-user" class="signed-in-user"></span>
+              <button class="text-button" type="button" data-action="backup-local">下載本機備份</button>
+              <button id="import-local-button" class="button button-secondary" type="button" data-action="import-local">匯入本機資料</button>
+              <button id="retry-cloud-load" class="button button-secondary" type="button" data-action="retry-cloud-load" hidden>重新載入</button>
+              <button class="button button-secondary" type="button" data-action="google-sign-out">登出</button>
+            </div>
+            <div id="account-signed-out" class="account-state" hidden>
+              <span class="local-badge">雲端資料已清除</span>
+              <button class="text-button" type="button" data-action="enter-local-mode">進入本機測試模式</button>
+              <button class="button button-primary" type="button" data-action="google-sign-in">Google 登入</button>
+            </div>
+          </div>
+          <div class="topbar-meta"><span id="today-label"></span></div>
+        </div>
+      </header>
+
+      <div id="status-message" class="status-message" role="status" aria-live="polite" hidden></div>
+      <div id="auth-status" class="auth-status" role="status" aria-live="polite">正在安全地確認登入狀態。</div>
+      <div id="finance-workspace" hidden>
+      <div id="privacy-note" class="privacy-note"><strong>本機測試模式</strong>　資料僅保存在此瀏覽器。登入雲端不會自動匯入或覆寫本機資料。</div>
+
+      <section class="view-panel active" id="view-overview" aria-labelledby="page-title">
+        <div class="section-heading">
+          <div><h2>財務摘要</h2><p>依手動維護的餘額、價格與匯率計算</p></div>
+          <button class="button button-primary" type="button" data-open-form="transaction-form">＋ 新增收支</button>
+        </div>
+        <div class="summary-grid">
+          <article class="summary-card net-card">
+            <div class="card-label">淨資產</div>
+            <div class="summary-value" id="overview-net-worth">NT$0</div>
+            <div class="card-foot">總資產 − 總負債</div>
+            <span class="summary-icon" aria-hidden="true">↗</span>
+          </article>
+          <article class="summary-card">
+            <div class="card-label">總資產</div>
+            <div class="summary-value" id="overview-assets">NT$0</div>
+            <div class="card-foot">現金、股票市值及外幣</div>
+            <span class="summary-icon green" aria-hidden="true">＋</span>
+          </article>
+          <article class="summary-card">
+            <div class="card-label">總負債</div>
+            <div class="summary-value" id="overview-liabilities">NT$0</div>
+            <div class="card-foot">手動登錄的負債餘額</div>
+            <span class="summary-icon orange" aria-hidden="true">−</span>
+          </article>
+          <article class="summary-card">
+            <div class="card-label">本期收支差額</div>
+            <div class="summary-value" id="overview-cashflow">NT$0</div>
+            <div class="card-foot" id="overview-period-label">本月</div>
+            <span class="summary-icon blue" aria-hidden="true">↕</span>
+          </article>
+        </div>
+
+        <div class="content-grid overview-grid">
+          <article class="panel report-panel">
+            <div class="panel-heading">
+              <div><h2>收支分析</h2><p>選擇區間查看分類統計</p></div>
+              <div class="date-filter">
+                <label class="sr-only" for="report-from">開始日期</label><input id="report-from" type="date">
+                <span>至</span>
+                <label class="sr-only" for="report-to">結束日期</label><input id="report-to" type="date">
+              </div>
+            </div>
+            <div class="report-totals">
+              <div><span class="legend-dot income-dot"></span><span>收入</span><strong id="report-income">NT$0</strong></div>
+              <div><span class="legend-dot expense-dot"></span><span>支出</span><strong id="report-expense">NT$0</strong></div>
+              <div><span class="legend-dot balance-dot"></span><span>差額</span><strong id="report-balance">NT$0</strong></div>
+            </div>
+            <div class="category-charts">
+              <div><h3>收入分類</h3><div id="income-chart" class="bar-chart"></div></div>
+              <div><h3>支出分類</h3><div id="expense-chart" class="bar-chart"></div></div>
+            </div>
+          </article>
+          <article class="panel allocation-panel">
+            <div class="panel-heading"><div><h2>資產組成</h2><p>以新臺幣估值</p></div></div>
+            <div id="asset-chart" class="asset-chart"></div>
+            <div id="asset-legend" class="asset-legend"></div>
+            <div class="panel-total"><span>資產總額</span><strong id="allocation-total">NT$0</strong></div>
+          </article>
+        </div>
+        <article class="panel recent-panel">
+          <div class="panel-heading"><div><h2>最近收支</h2><p>依日期排序</p></div><button class="text-button" type="button" data-view="transactions">查看全部　→</button></div>
+          <div class="table-wrap"><table><thead><tr><th>日期</th><th>項目</th><th>分類</th><th class="amount-cell">金額</th></tr></thead><tbody id="recent-transactions"></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="view-panel" id="view-transactions" aria-labelledby="page-title" hidden>
+        <div class="section-heading">
+          <div><h2>收支記錄</h2><p>管理收入與支出；記錄僅供報表，不會自動變動資產餘額。</p></div>
+          <button class="button button-primary" type="button" data-open-form="transaction-form">＋ 新增記錄</button>
+        </div>
+        <form id="transaction-form" class="panel editor-form" hidden>
+          <div class="form-heading"><div><h3 id="transaction-form-title">新增收支</h3><p>金額以新臺幣記錄</p></div><button class="icon-button" type="button" data-close-form="transaction-form" aria-label="關閉表單">×</button></div>
+          <input type="hidden" name="id">
+          <div class="form-grid">
+            <label>類型<select name="type" required><option value="expense">支出</option><option value="income">收入</option></select></label>
+            <label>日期<input name="date" type="date" required></label>
+            <label>金額（TWD）<input name="amount" type="number" min="0.01" step="0.01" required placeholder="例如 1200"></label>
+            <label>分類<input name="category" type="text" maxlength="40" required placeholder="例如：餐飲"></label>
+            <label class="full-field">備註（選填）<input name="note" type="text" maxlength="120" placeholder="簡短說明"></label>
+          </div>
+          <div class="form-actions"><button class="button button-secondary" type="button" data-close-form="transaction-form">取消</button><button class="button button-primary" type="submit">儲存記錄</button></div>
+        </form>
+        <article class="panel">
+          <div class="panel-heading"><div><h2>記錄明細</h2><p id="transaction-count">共 0 筆</p></div>
+            <div class="inline-filters">
+              <label><span class="sr-only">類型篩選</span><select id="transaction-type-filter"><option value="all">全部類型</option><option value="income">收入</option><option value="expense">支出</option></select></label>
+              <label><span class="sr-only">起始日期篩選</span><input id="transaction-from" type="date"></label>
+              <label><span class="sr-only">結束日期篩選</span><input id="transaction-to" type="date"></label>
+            </div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>日期</th><th>類型</th><th>分類／項目</th><th>備註</th><th class="amount-cell">金額</th><th class="action-cell">操作</th></tr></thead><tbody id="transactions-table"></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="view-panel" id="view-portfolio" aria-labelledby="page-title" hidden>
+        <div class="section-heading"><div><h2>投資與外幣</h2><p>手動記錄價格及匯率，金額換算為新臺幣</p></div></div>
+        <div class="summary-grid compact-summary">
+          <article class="summary-card"><div class="card-label">股票市值</div><div class="summary-value" id="portfolio-stock-total">NT$0</div><div class="card-foot">目前市值換算新臺幣</div></article>
+          <article class="summary-card"><div class="card-label">外幣資產</div><div class="summary-value" id="portfolio-fx-total">NT$0</div><div class="card-foot">依手動輸入匯率換算</div></article>
+          <article class="summary-card"><div class="card-label">投資未實現損益</div><div class="summary-value" id="portfolio-gain-loss">NT$0</div><div class="card-foot">目前市值減持有成本</div></article>
+        </div>
+        <article class="panel">
+          <div class="panel-heading"><div><h2>股票持倉</h2><p>市值以報價幣別價格計算；非 TWD 部位需先設定該幣別匯率。</p></div><button class="button button-primary" type="button" data-open-form="holding-form">＋ 新增持倉</button></div>
+          <form id="holding-form" class="editor-form nested-form" hidden>
+            <div class="form-heading"><div><h3 id="holding-form-title">新增持倉</h3><p>目前價格與更新日期由使用者維護</p></div><button class="icon-button" type="button" data-close-form="holding-form" aria-label="關閉表單">×</button></div>
+            <input type="hidden" name="id">
+            <div class="form-grid">
+              <label>股票名稱／代號<input name="symbol" type="text" maxlength="40" required placeholder="例如：台積電 2330"></label>
+              <label>計價幣別<input name="currency" type="text" list="currency-options" pattern="[A-Za-z]{3,8}" maxlength="8" required placeholder="例如 TWD、USD"><datalist id="currency-options"><option value="TWD"><option value="USD"><option value="JPY"><option value="EUR"></datalist></label>
+              <label>持有數量<input name="quantity" type="number" min="0.000001" step="any" required></label>
+              <label>平均買入單價<input name="averageCost" type="number" min="0" step="any" required></label>
+              <label>目前價格<input name="currentPrice" type="number" min="0" step="any" required></label>
+              <label>價格更新日期<input name="priceUpdatedAt" type="date" required></label>
+            </div>
+            <div class="form-actions"><button class="button button-secondary" type="button" data-close-form="holding-form">取消</button><button class="button button-primary" type="submit">儲存持倉</button></div>
+          </form>
+          <div class="table-wrap"><table><thead><tr><th>股票</th><th>數量</th><th>成本／單價</th><th>現價／更新日</th><th class="amount-cell">市值（TWD）</th><th class="amount-cell">損益</th><th class="action-cell">操作</th></tr></thead><tbody id="holdings-table"></tbody></table></div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><h2>外幣部位與匯率</h2><p>匯率定義：每 1 單位外幣可兌換的新臺幣金額</p></div><button class="button button-primary" type="button" data-open-form="currency-form">＋ 新增外幣</button></div>
+          <form id="currency-form" class="editor-form nested-form" hidden>
+            <div class="form-heading"><div><h3 id="currency-form-title">新增外幣</h3><p>幣別代碼需唯一；可先輸入 0 餘額建立匯率供股票估值使用</p></div><button class="icon-button" type="button" data-close-form="currency-form" aria-label="關閉表單">×</button></div>
+            <input type="hidden" name="id">
+            <div class="form-grid">
+              <label>幣別代碼<input name="currency" type="text" maxlength="8" required placeholder="例如 USD"></label>
+              <label>持有金額<input name="amount" type="number" min="0" step="any" required></label>
+              <label>匯率（TWD／單位）<input name="rateToTwd" type="number" min="0.000001" step="any" required></label>
+              <label>匯率更新日期<input name="rateUpdatedAt" type="date" required></label>
+            </div>
+            <div class="form-actions"><button class="button button-secondary" type="button" data-close-form="currency-form">取消</button><button class="button button-primary" type="submit">儲存外幣</button></div>
+          </form>
+          <div class="table-wrap"><table><thead><tr><th>幣別</th><th>持有金額</th><th>手動匯率</th><th>更新日期</th><th class="amount-cell">折合新臺幣</th><th class="action-cell">操作</th></tr></thead><tbody id="currencies-table"></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="view-panel" id="view-installment" aria-labelledby="page-title" hidden>
+        <div class="section-heading"><div><h2>分期付款試算</h2><p>等額本息估算；不含手續費或其他未輸入費用</p></div></div>
+        <div class="content-grid calculator-grid">
+          <form id="installment-form" class="panel calculator-form">
+            <div class="panel-heading"><div><h2>試算條件</h2><p>輸入本金、年利率與期數</p></div></div>
+            <label>分期本金（TWD）<input name="principal" type="number" min="0.01" step="0.01" required placeholder="例如 120000"></label>
+            <label>年利率（%）<input name="annualRate" type="number" min="0" step="0.01" required value="0"></label>
+            <label>分期期數（月）<input name="months" type="number" min="1" step="1" required placeholder="例如 12"></label>
+            <button class="button button-primary button-wide" type="submit">計算分期金額</button>
+          </form>
+          <article class="panel calculator-result">
+            <div class="panel-heading"><div><h2>試算結果</h2><p>僅供估算，不會自動列入負債</p></div><span class="result-icon" aria-hidden="true">＝</span></div>
+            <div id="installment-empty" class="empty-state">輸入條件後，即可查看每期付款與總成本。</div>
+            <div id="installment-values" hidden>
+              <div class="monthly-payment"><span>每月應付金額</span><strong id="installment-monthly">NT$0</strong></div>
+              <div class="result-row"><span>總付款金額</span><strong id="installment-total">NT$0</strong></div>
+              <div class="result-row"><span>總利息</span><strong id="installment-interest">NT$0</strong></div>
+              <p id="installment-summary" class="result-caption"></p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view-panel" id="view-assets" aria-labelledby="page-title" hidden></section>
+      <footer class="footer-note">個人金融與資產管理系統 <span>資料儲存於本機瀏覽器｜價格與匯率由使用者手動輸入</span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
